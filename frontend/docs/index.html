@@ -153,7 +153,7 @@
   <div class="index-hero">
     <h1>工具链平台文档体系</h1>
     <p>企业内部研发工具链平台· 助力新同事快速全面了解产品技术栈</p>
-    <div class="version-badge">版本 v1.3 | 2026-07-30 | 4 篇文档 · 12 大功能模块</div>
+    <div class="version-badge">版本 v2.0 | 2026-11-13 | 4 篇文档 · 12 大功能模块 · 访客免登录</div>
   </div>
 
   <div class="index-section">
@@ -162,7 +162,7 @@
       <a href="doc1-benefits.html" class="doc-item">
         <div class="doc-item-num">1</div>
         <h3>建设收益分析</h3>
-        <p>逐一分析网址大全、软件管家、自研程序、工具箱、我的收藏、REST API 管理、服务目录、告警中心、资源回收等模块收益，含新人入职门槛降低与团队留存率提升专项分析、投入产出与 ROI 评估。</p>
+        <p>逐一分析网址大全（含可用性监控）、软件管家、自研程序、工具箱、我的收藏、REST API 管理、服务目录、告警中心、资源回收等模块收益，含新人入职门槛降低与团队留存率提升专项分析、投入产出与 ROI 评估。</p>
         <div class="doc-meta-inline">
           <span>&#128196; 7 个章节</span>
           <span>&#128336; 12 分钟阅读</span>
@@ -180,7 +180,7 @@
       <a href="doc3-tech-design.html" class="doc-item">
         <div class="doc-item-num">3</div>
         <h3>技术设计文档</h3>
-        <p>详细的技术架构设计、核心数据模型、110+ API 接口规范、认证鉴权流程时序、安全设计方案与开发阶段规划。</p>
+        <p>详细的技术架构设计、8 模块化数据存储模型、120+ API 接口规范、双轨鉴权与富探针巡检流程时序、安全与性能设计方案。</p>
         <div class="doc-meta-inline">
           <span>&#128196; 8 个章节</span>
           <span>&#128336; 20 分钟阅读</span>
@@ -189,7 +189,7 @@
       <a href="doc4-deployment.html" class="doc-item">
         <div class="doc-item-num">4</div>
         <h3>部署与运维手册</h3>
-        <p>从环境准备到生产上线的完整部署指南，包含 systemd/Docker 部署、日常运维命令、数据备份恢复及常见问题排查。</p>
+        <p>从环境准备到生产上线的完整部署指南，包含 deploy.py 一键部署、systemd 手动部署、每日自动备份与恢复、日常运维命令及常见问题排查。</p>
         <div class="doc-meta-inline">
           <span>&#128196; 8 个章节</span>
           <span>&#128336; 15 分钟阅读</span>
@@ -218,12 +218,12 @@
         <div class="info-label">部署方式</div>
       </div>
       <div class="info-card">
-        <div class="info-value">110+</div>
+        <div class="info-value">120+</div>
         <div class="info-label">API 接口</div>
       </div>
       <div class="info-card">
-        <div class="info-value">12</div>
-        <div class="info-label">功能模块</div>
+        <div class="info-value">JSON × 8</div>
+        <div class="info-label">模块化数据存储</div>
       </div>
     </div>
   </div>
@@ -245,17 +245,17 @@
       <div class="doc-item" style="cursor: default;">
         <div class="doc-item-num" style="background: #3b82f6;">&#127760;</div>
         <h3>网址大全</h3>
-        <p>环境与服务统一入口，按矿区分组纳管 20+ 环境，WebSocket 实时推送在线状态。</p>
+        <p>环境与服务统一入口，按矿区分组纳管 20+ 环境；富探针监控延迟/失败原因/证书，访客免登录可浏览。</p>
       </div>
       <div class="doc-item" style="cursor: default;">
         <div class="doc-item-num" style="background: #10b981;">&#128295;</div>
         <h3>软件管家</h3>
-        <p>开发工具统一管理，Windows/Ubuntu 双平台 30+ 工具，一键复制安装命令。</p>
+        <p>开发工具统一管理，Windows/Ubuntu 双平台，13 公司组精准推送，一键复制安装命令，500MB 安装包分发。</p>
       </div>
       <div class="doc-item" style="cursor: default;">
         <div class="doc-item-num" style="background: #f97316;">&#128276;</div>
         <h3>告警中心</h3>
-        <p>离线自动告警、铃铛实时通知、规则配置、告警确认，v1.3新增。</p>
+        <p>离线自动告警、恢复自动标记、铃铛实时角标、告警确认，故障分钟级发现。</p>
       </div>
       <div class="doc-item" style="cursor: default;">
         <div class="doc-item-num" style="background: #dc2626;">&#128465;</div>
@@ -270,7 +270,7 @@
       <div class="doc-item" style="cursor: default;">
         <div class="doc-item-num" style="background: #f59e0b;">&#129520;</div>
         <h3>工具箱</h3>
-        <p>8 大类 30+ 日常工具，编码加密/格式转换/网络运维，内网可用数据不外泄。</p>
+        <p>约 50 个日常工具，编码加密/格式转换/网络运维/图像处理，内网可用数据不外泄。</p>
       </div>
       <div class="doc-item" style="cursor: default;">
         <div class="doc-item-num" style="background: #ef4444;">&#11088;</div>
@@ -280,17 +280,17 @@
       <div class="doc-item" style="cursor: default;">
         <div class="doc-item-num" style="background: #6366f1;">&#128225;</div>
         <h3>REST API 管理</h3>
-        <p>110+ 接口对外集成，内置 Swagger/ReDoc 文档，Token 管理与端口配置。</p>
+        <p>120+ 接口对外集成，内置 Swagger/ReDoc 离线文档，Token 管理与端口配置。</p>
       </div>
       <div class="doc-item" style="cursor: default;">
         <div class="doc-item-num" style="background: #14b8a6;">&#128200;</div>
         <h3>巡检历史</h3>
-        <p>90天历史归档、可用率趋势图表、环境筛选，数据驱动运维，v1.3新增。</p>
+        <p>90天历史归档、可用率趋势图表（7/30/90天）、环境筛选、离线 Top5，数据驱动运维。</p>
       </div>
       <div class="doc-item" style="cursor: default;">
         <div class="doc-item-num" style="background: #6366f1;">&#128272;</div>
         <h3>用户与权限</h3>
-        <p>全页面权限精细化管理、临时授权、角色管理，v1.3增强。</p>
+        <p>访客/普通用户/管理员三级视图、页面级权限配置、限时授权、企业邮箱注册。</p>
       </div>
     </div>
   </div>
@@ -300,24 +300,20 @@
     <div class="card card-highlight">
       <div class="card-title">&#128640; 5 分钟快速部署</div>
       <pre style="margin-top:12px">
-        <code># 1. 安装依赖
-        cd backend && pip install -r requirements.txt
+        <code># 1. 一键部署（自动装依赖 → 备份数据 → systemd 部署 → 自检）
+        python3 deploy.py
 
-        # 2. 启动服务
-        python main.py
-
-        # 3. 访问平台
+        # 2. 访问平台（免登录即可浏览网址大全）
         open http://localhost:3143
 
-        # 4. 默认登录
-        用户名: admin
-        密码: admin
+        # 3. 登录使用完整功能（默认管理员 admin）
+        # 普通用户可在登录页用 @boonray.com 邮箱自助注册
 
         # 新人入职指引：
+        # - 免登录打开首页即可按矿区浏览全部环境
         # - 登录后先看「首页」了解全局状态和可用率趋势
         # - 进入「服务目录」了解各服务负责人和依赖关系
-        # - 进入「网址大全」了解各环境地址
-        # - 进入「软件管家」一键安装开发工具
+        # - 进入「软件管家」按公司组一键安装开发工具
         # - 进入「自研程序」下载团队已有成果
         # - 进入「我的收藏」配置个人快捷入口
         # - 关注「告警中心」铃铛通知，及时响应环境异常
@@ -334,6 +330,11 @@
           <tr><th>版本</th><th>日期</th><th>更新内容</th></tr>
         </thead>
         <tbody>
+          <tr>
+            <td><strong>v2.0</strong></td>
+            <td>2026-11-13</td>
+            <td>结合平台当前功能全面更新：新增访客免登录模式、富探针可用性监控（延迟/失败原因/HTTP码/证书/可用率）、离线告警闭环、品牌图标库、拖拽排序与批量管理、常用置顶、公司组隔离、数据层 8 模块化拆分与异步合并写入、每日自动备份、deploy.py 一键部署；工具箱更新至约 50 个工具，API 更新至 120+</td>
+          </tr>
           <tr>
             <td><strong>v1.3</strong></td>
             <td>2026-07-30</td>
@@ -360,7 +361,7 @@
   </div>
 
   <footer class="doc-footer">
-    <p>工具链平台文档体系 | 版本 v1.3 | 2026-07-30 | 企业内部资料，请勿外传</p>
+    <p>工具链平台文档体系 | 版本 v2.0 | 2026-11-13 | 企业内部资料，请勿外传</p>
   </footer>
 </div>
 </body>

@@ -704,6 +704,9 @@ def probe_env(env):
         result["reason"] = "nohost"
         return result
     ok, latency, reason = _check_tcp(host, port)
+    # DNS 解析失败时回退到直连 IP（如 Tailscale MagicDNS 内网域名）
+    if not ok and reason == "dns" and access_type == "domain" and env.get("ip"):
+        ok, latency, reason = _check_tcp(env["ip"], port)
     result["latency_ms"] = latency
     if not ok:
         result["reason"] = reason
@@ -787,6 +790,7 @@ def _check_alerts(data, envs, results):
     new_statuses = {r["id"]: r["status"] for r in results}
     alerts = data.setdefault("alerts", [])
     existing_active = {a.get("env_id") for a in alerts if a.get("status") == "active"}
+    now = datetime.now()
     for env_id, new_status in new_statuses.items():
         old_status = _prev_env_statuses.get(env_id)
         if old_status == new_status:
@@ -796,19 +800,35 @@ def _check_alerts(data, envs, results):
         if old_status == "online" and new_status == "offline":
             # 离线告警（去重：已有该 env 的 active 告警则跳过）
             if env_id not in existing_active:
-                max_id = max([a.get("id", 0) for a in alerts], default=0)
-                alerts.append({
-                    "id": max_id + 1,
-                    "env_id": env_id,
-                    "env_name": env_name,
-                    "type": "offline",
-                    "message": "环境「" + env_name + "」已离线",
-                    "status": "active",
-                    "created_at": datetime.now().isoformat(),
-                    "acknowledged_at": None,
-                    "acknowledged_by": None,
-                    "resolved_at": None
-                })
+                # 抖动抑制：10 分钟内该环境刚离线又恢复又离线，复用原告警记录，避免反复上下线刷爆告警列表
+                last = next((a for a in reversed(alerts) if a.get("env_id") == env_id), None)
+                is_flapping = False
+                if last:
+                    ref = last.get("resolved_at") or last.get("created_at")
+                    try:
+                        is_flapping = (now - datetime.fromisoformat(ref)).total_seconds() < 600
+                    except (TypeError, ValueError):
+                        is_flapping = False
+                if is_flapping:
+                    last["status"] = "active"
+                    last["resolved_at"] = None
+                    last["acknowledged_at"] = None
+                    last["acknowledged_by"] = None
+                    last["updated_at"] = now.isoformat()
+                else:
+                    max_id = max([a.get("id", 0) for a in alerts], default=0)
+                    alerts.append({
+                        "id": max_id + 1,
+                        "env_id": env_id,
+                        "env_name": env_name,
+                        "type": "offline",
+                        "message": "环境「" + env_name + "」已离线",
+                        "status": "active",
+                        "created_at": now.isoformat(),
+                        "acknowledged_at": None,
+                        "acknowledged_by": None,
+                        "resolved_at": None
+                    })
                 existing_active.add(env_id)
         elif old_status == "offline" and new_status == "online":
             # 恢复在线：把对应 active 告警标记为 resolved
@@ -816,6 +836,11 @@ def _check_alerts(data, envs, results):
                 if a.get("env_id") == env_id and a.get("status") == "active":
                     a["status"] = "resolved"
                     a["resolved_at"] = datetime.now().isoformat()
+    # 告警容量治理：active 全保留，resolved 只保留最近 500 条，防止 errordata.json 无限膨胀拖慢加载
+    resolved = [a for a in alerts if a.get("status") == "resolved"]
+    if len(resolved) > 500:
+        keep_ids = {a.get("id") for a in resolved[-500:]}
+        data["alerts"] = alerts = [a for a in alerts if a.get("status") != "resolved" or a.get("id") in keep_ids]
     _prev_env_statuses = new_statuses
 
 def refresh_status_cache_sync():
@@ -1044,7 +1069,7 @@ async def get_env(env_id: int, request: Request):
     raise HTTPException(status_code=404, detail="Environment not found")
 
 class EnvCreate(BaseModel):
-    name: str; ip: str = ""; port: int = 80; path: str = "/"; description: str = ""; protocol: str = "http"; group: str = "环境"; subLinks: list = None; mine: str = ""; accessType: str = "ip"; domain: str = ""
+    name: str; ip: str = ""; port: int = 80; path: str = "/"; description: str = ""; protocol: str = "http"; group: str = "环境"; subLinks: list = None; mine: str = ""; accessType: str = "ip"; domain: str = ""; customIcon: str = ""
 
 @app.post("/api/envs")
 async def create_env(env: EnvCreate, request: Request):
@@ -1054,6 +1079,8 @@ async def create_env(env: EnvCreate, request: Request):
     new_env = {"id": max_id + 1, "name": env.name, "ip": env.ip, "port": env.port, "path": env.path, "description": env.description, "protocol": env.protocol, "group": env.group, "mine": env.mine, "accessType": env.accessType, "domain": env.domain}
     if env.subLinks is not None:
         new_env["subLinks"] = env.subLinks
+    if env.customIcon:
+        new_env["customIcon"] = env.customIcon
     data["envs"].append(new_env); save_data(data)
     return new_env
 
@@ -1088,7 +1115,7 @@ async def reorder_envs(payload: EnvReorder, request: Request):
     return {"message": "reordered", "ids": ids}
 
 class EnvUpdate(BaseModel):
-    name: str = None; ip: str = None; port: int = None; path: str = None; description: str = None; protocol: str = None; group: str = None; subLinks: list = None; mine: str = None; accessType: str = None; domain: str = None
+    name: str = None; ip: str = None; port: int = None; path: str = None; description: str = None; protocol: str = None; group: str = None; subLinks: list = None; mine: str = None; accessType: str = None; domain: str = None; customIcon: str = None
 
 @app.put("/api/envs/{env_id}")
 async def update_env(env_id: int, env_update: EnvUpdate, request: Request):
@@ -1099,6 +1126,12 @@ async def update_env(env_id: int, env_update: EnvUpdate, request: Request):
             for k in ["name", "ip", "port", "path", "description", "protocol", "group", "subLinks", "mine", "accessType", "domain"]:
                 if getattr(env_update, k, None) is not None:
                     env[k] = getattr(env_update, k)
+            # 自定义图标：传空字符串表示清除，恢复品牌图标/默认图标
+            if env_update.customIcon is not None:
+                if env_update.customIcon:
+                    env["customIcon"] = env_update.customIcon
+                else:
+                    env.pop("customIcon", None)
             save_data(data); return env
     raise HTTPException(status_code=404, detail="Environment not found")
 
@@ -3368,16 +3401,17 @@ async def upload_icon(file: UploadFile = File(...), request: Request = None):
     if user and not check_permission(user, "add"):
         raise HTTPException(status_code=403, detail="Permission denied")
     
-    allowed_types = ["image/png", "image/jpeg", "image/jpg", "image/svg+xml", "image/webp", "image/gif"]
-    if file.content_type not in allowed_types:
-        raise HTTPException(status_code=400, detail="Unsupported file type. Only PNG, JPG, SVG, WebP, GIF are allowed.")
+    allowed_types = ["image/png", "image/jpeg", "image/jpg", "image/svg+xml", "image/webp", "image/gif",
+                     "image/x-icon", "image/vnd.microsoft.icon", "image/ico"]
+    file_ext = file.filename.split(".")[-1].lower()
+    # 部分浏览器上传 .ico 时 content_type 为空或 octet-stream，按扩展名放行
+    if file.content_type not in allowed_types and not (file_ext == "ico"):
+        raise HTTPException(status_code=400, detail="Unsupported file type. Only PNG, JPG, SVG, WebP, GIF, ICO are allowed.")
     
     max_size = 2 * 1024 * 1024
     content = await file.read()
     if len(content) > max_size:
         raise HTTPException(status_code=400, detail="File size exceeds 2MB limit")
-    
-    file_ext = file.filename.split(".")[-1].lower()
     filename = f"{secrets.token_hex(16)}.{file_ext}"
     file_path = ICON_DIR / filename
     

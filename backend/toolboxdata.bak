@@ -109,6 +109,12 @@
       "name": "腾远",
       "order": 8,
       "visible": true
+    },
+    {
+      "id": "mine_1795162984829",
+      "name": "大模型官网",
+      "order": 9,
+      "visible": true
     }
   ]
 }

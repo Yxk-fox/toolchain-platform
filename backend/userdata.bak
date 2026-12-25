@@ -21,28 +21,6 @@
       ]
     },
     {
-      "id": 2,
-      "username": "honglan.wang@boonray.com",
-      "password": "32d9f2dd8256f8c2fcdf4cf4d98addd3fc7303d47ad9e6a9005ad36e70bdfbf5",
-      "display_name": "王红兰",
-      "role": "user",
-      "permissions": [
-        "view"
-      ],
-      "pages": [
-        "home",
-        "urls",
-        "tools",
-        "programs",
-        "toolbox",
-        "favorites"
-      ],
-      "company_group": "quality",
-      "company_groups": [
-        "quality"
-      ]
-    },
-    {
       "id": 3,
       "username": "wenrui.cao@boonray.com",
       "password": "32d9f2dd8256f8c2fcdf4cf4d98addd3fc7303d47ad9e6a9005ad36e70bdfbf5",
@@ -121,15 +99,17 @@
       "username": "hailun.zhang@boonray.com",
       "password": "a2badae93a03774408f332f1baa62142d309cd993ebefa8f313097b9d3baa693",
       "display_name": "张海伦",
-      "role": "superadmin",
+      "role": "user",
       "permissions": [
-        "add",
-        "delete",
-        "view",
-        "modify"
+        "view"
       ],
       "pages": [
-        "*"
+        "home",
+        "urls",
+        "tools",
+        "programs",
+        "toolbox",
+        "favorites"
       ],
       "company_group": "pm",
       "company_groups": [
@@ -179,16 +159,60 @@
         "cloud_platform",
         "vehicle_platform"
       ]
+    },
+    {
+      "id": 9,
+      "username": "wanglin@boonray.com",
+      "password": "0e8f2e55e6cc77cf698072e7e4b83794538823e8d1b6e677fd39a34789ef5d7d",
+      "display_name": "王林",
+      "role": "user",
+      "permissions": [
+        "view"
+      ],
+      "pages": [
+        "home",
+        "urls",
+        "tools",
+        "toolbox",
+        "favorites",
+        "programs"
+      ],
+      "company_group": "quality",
+      "company_groups": [
+        "quality"
+      ]
+    },
+    {
+      "id": 10,
+      "username": "sen.guo@boonray.com",
+      "password": "90ae3b3b35ace6e65dfdd5e40f61e279d9c4b2a95daa7bb11ce8e0ecf3387b57",
+      "display_name": "郭森",
+      "role": "user",
+      "permissions": [
+        "view"
+      ],
+      "pages": [
+        "home",
+        "urls",
+        "tools",
+        "toolbox",
+        "favorites",
+        "programs"
+      ],
+      "company_group": "quality",
+      "company_groups": [
+        "quality"
+      ]
     }
   ],
   "tokens": {
-    "ba6601f1179fa7d23035f7e6be41e2816eb5fb055aba078e1eacd7cf87a94a5c": {
+    "d56914528ffea3e321be06ddff113b4a3c611b81fa10bc0f093a3497050cbcd3": {
       "user_id": 1,
-      "expires": "2026-08-18T09:50:27.163742"
+      "expires": "2026-12-26T16:40:35.169353"
     },
-    "a11404a3410efb461384c40b608064c2b2b35b85b6276fa41bbdba25019dd043": {
-      "user_id": 6,
-      "expires": "2026-08-18T14:20:20.317776"
+    "53e5ea2faf32011f8669f92ae03d834df116b359fedf803820426a9ba97cf938": {
+      "user_id": 1,
+      "expires": "2026-12-26T17:26:36.748404"
     }
   },
   "permission_grants": []

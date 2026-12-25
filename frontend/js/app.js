@@ -132,9 +132,9 @@
         '<div id="' + pickerId + 'Grid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;"></div>' +
         '<div id="' + pickerId + 'Upload" style="display:none;padding:12px;text-align:center;border-top:1px solid var(--border-color);margin-top:8px;">' +
         '<div style="margin-bottom:8px;">上传自定义图标</div>' +
-        '<input type="file" id="' + pickerId + 'File" accept="image/*" style="display:none;">' +
+        '<input type="file" id="' + pickerId + 'File" accept="image/*,.ico" style="display:none;">' +
         '<button class="btn btn-sm btn-primary" id="' + pickerId + 'UploadBtn"><i class="fa-solid fa-upload"></i> 选择图片</button>' +
-        '<div style="margin-top:12px;font-size:12px;color:var(--text-muted);">支持 PNG, JPG, SVG, WebP, GIF (最大2MB)</div>' +
+        '<div style="margin-top:12px;font-size:12px;color:var(--text-muted);">支持 PNG, JPG, SVG, WebP, GIF, ICO (最大2MB)</div>' +
         '<div id="' + pickerId + 'CustomIcons" style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:12px;"></div>' +
         '</div>';
       
@@ -550,8 +550,23 @@
     }
   }
 
-  function getStatusText(s) {
-    return s === 'online' ? '在线' : s === 'offline' ? '离线' : '检测中';
+  // 状态灯等级：online 绿色 / offline 灰色 / slow 红色（延迟过高）
+  var SLOW_LATENCY_MS = 500;
+
+  function envStatusLevel(envId) {
+    var s = appState.envStatuses[envId] || 'unknown';
+    if (s === 'offline') return 'offline';
+    if (s !== 'online') return 'unknown';
+    var h = appState.envHealth[envId];
+    if (h && h.latency_ms != null && h.latency_ms >= SLOW_LATENCY_MS) return 'slow';
+    return 'online';
+  }
+
+  function getLatencyText(envId) {
+    var h = appState.envHealth[envId];
+    if (!h || h.latency_ms == null) return '';
+    if ((appState.envStatuses[envId] || '') !== 'online') return '';
+    return h.latency_ms + 'ms';
   }
 
   function refreshAllStatuses() {
@@ -625,38 +640,62 @@
     });
   }
 
+  // 简版卡片点击打开：绑定一次，运行时按是否存在跳转地址决定是否放行
+  function bindSimpleCardOpen(card) {
+    if (card.dataset.openBound === '1') return;
+    card.dataset.openBound = '1';
+    card.addEventListener('click', function(e) {
+      if (e.target.closest('.fav-btn')) return;
+      var url = card.dataset.simpleOpenUrl;
+      if (!url) return;
+      if (appState.currentUser) addHistory('env', parseInt(card.dataset.envId));
+      window.open(url, '_blank');
+    });
+  }
+
+  // 简版卡片状态翻转同步：离线时禁用，恢复在线时补回跳转地址与绑定
+  function syncSimpleCardState(card, envId) {
+    var st = appState.envStatuses[envId];
+    if (st === 'offline') {
+      card.removeAttribute('data-simple-open-url');
+      card.style.opacity = '0.6';
+      card.style.cursor = 'not-allowed';
+      return;
+    }
+    var env = appState.data.envs.find(function(e) { return e.id === envId; });
+    card.style.opacity = '';
+    card.style.cursor = 'pointer';
+    if (env) card.setAttribute('data-simple-open-url', buildEnvUrl(env));
+    bindSimpleCardOpen(card);
+  }
+
   function updateStatusIndicators() {
     $$('.status-dot').forEach(function(dot) {
       var id = parseInt(dot.dataset.envId);
       if (id && appState.envStatuses[id]) {
-        dot.className = 'status-dot ' + appState.envStatuses[id];
+        dot.className = 'status-dot ' + envStatusLevel(id);
       }
     });
     $$('.status-indicator .dot').forEach(function(dot) {
       var id = parseInt(dot.dataset.envId);
       if (id && appState.envStatuses[id]) {
-        dot.className = 'dot ' + appState.envStatuses[id];
+        dot.className = 'dot ' + envStatusLevel(id);
       }
     });
-    function setTextFor(selector, textKey) {
-      $$(selector).forEach(function(el) {
-        var dot = el.querySelector('.dot, .status-dot');
-        var textSpan = el.querySelector(textKey);
-        if (!textSpan) {
-          textSpan = document.createElement('span');
-          textSpan.className = textKey.replace('.', '');
-          el.appendChild(textSpan);
-        }
-        var id = dot ? parseInt(dot.dataset.envId) : null;
-        if (id && appState.envStatuses[id]) {
-          textSpan.textContent = getStatusText(appState.envStatuses[id]);
-        }
-      });
-    }
-    setTextFor('.status-indicator', '.status-text');
-    setTextFor('.env-status-item', '.env-status-text');
-    setTextFor('.card-meta-simple', '.status-text-simple');
-    // 健康徽章精准打点：替换/重建每张卡片的徽章容器，不整页重绘
+    // 简版卡片：离线→在线翻转时恢复跳转地址与可点击态
+    $$('.card-simple[data-env-id]').forEach(function(card) {
+      var id = parseInt(card.dataset.envId);
+      if (id && appState.envStatuses[id]) syncSimpleCardState(card, id);
+    });
+    // 延迟数值：紧跟在状态灯后方，随状态灯同色
+    $$('[data-latency-env]').forEach(function(el) {
+      var id = parseInt(el.dataset.latencyEnv);
+      if (!id) return;
+      var level = envStatusLevel(id);
+      el.textContent = getLatencyText(id);
+      el.className = 'status-latency' + (level === 'slow' ? ' is-slow' : '');
+    });
+    // 健康徽章精准打点：替换/重建每张卡片的徽章容器，不整页重绘（仅完整卡片有徽章）
     $$('.card[data-env-id]').forEach(function(card) {
       var envId = parseInt(card.dataset.envId);
       if (!envId || !appState.envHealth[envId]) return;
@@ -664,8 +703,9 @@
       var meta = card.querySelector('.card-meta');
       if (!meta) return;
       var oldBox = meta.querySelector('.health-badges');
-      if (oldBox) oldBox.remove();
-      var badges = envHealthBadges(envId, st === 'offline');
+      if (!oldBox) return;
+      oldBox.remove();
+      var badges = envHealthBadges(envId, st === 'offline', true);
       if (badges) {
         var box = document.createElement('span');
         box.className = 'health-badges';
@@ -1048,9 +1088,8 @@
           '<h3><i class="fa-solid fa-signal"></i> 环境状态总览</h3>' +
           '<div class="env-status-list">' +
             d.envs.map(function(env) {
-              var s = appState.envStatuses[env.id] || 'unknown';
               var host = (env.accessType === 'domain' && env.domain) ? env.domain : env.ip;
-              return '<a class="env-status-item" href="#urls"><span class="status-dot ' + s + '" data-env-id="' + env.id + '"></span><span class="env-name">' + escHtml(env.name) + '</span><span class="env-status-text">' + getStatusText(s) + '</span><span class="env-ip">' + escHtml(host) + '</span></a>';
+              return '<a class="env-status-item" href="#urls"><span class="status-dot ' + envStatusLevel(env.id) + '" data-env-id="' + env.id + '"></span><span class="env-name">' + escHtml(env.name) + '</span><span class="status-latency" data-latency-env="' + env.id + '">' + getLatencyText(env.id) + '</span><span class="env-ip">' + escHtml(host) + '</span></a>';
             }).join('') +
           '</div>' +
         '</div>' +
@@ -1279,12 +1318,13 @@
     return d + ' 天前';
   }
 
-  // 卡片 meta 行的健康徽章：延迟 ms（慢响应黄色）、证书剩余天数（临期红色）、失败原因/上次在线
-  function envHealthBadges(envId, isOffline) {
+  // 卡片 meta 行的健康徽章：证书剩余天数（临期红色）、失败原因/上次在线
+  // skipLatency=true 时不再输出延迟徽章（延迟已由状态灯后的数值承担）
+  function envHealthBadges(envId, isOffline, skipLatency) {
     var h = appState.envHealth[envId];
     if (!h) return '';
     var html = '';
-    if (h.latency_ms != null && h.latency_ms > 0 && !isOffline) {
+    if (!skipLatency && h.latency_ms != null && h.latency_ms > 0 && !isOffline) {
       var slow = h.latency_ms > 500;
       html += '<span class="latency-badge' + (slow ? ' latency-slow' : '') + '"' + (slow ? ' title="响应较慢"' : '') + '>' + h.latency_ms + 'ms</span>';
     }
@@ -1304,6 +1344,11 @@
 
   // 品牌图标：按名称/域名检索（uil 图标库优先，缺失回退 simple-icons），无匹配时返回 fa 服务器图标
   function envBrandIconHtml(env, size, fallbackIcon) {
+    // 自定义图标优先（如盾山等上传图标）
+    if (env && env.customIcon) {
+      var s = size || '1.1em';
+      return '<img src="' + escHtml(env.customIcon) + '" alt="" class="env-custom-icon" style="width:' + s + ';height:' + s + ';object-fit:contain;border-radius:4px;vertical-align:-0.15em;">';
+    }
     if (window.BrandIcons) {
       var key = BrandIcons.match(env && env.name) || BrandIcons.match(env && env.domain);
       if (key) return BrandIcons.render(key, { size: size || '1.1em' });
@@ -1313,8 +1358,12 @@
 
   function renderEnvCard(env, isFav, s, canModify, canDelete, simple, isFrequent) {
     var host = (env.accessType === 'domain' && env.domain) ? env.domain : env.ip;
-    var statusDot = '<span class="status-dot ' + s + '"></span>';
+    var level = envStatusLevel(env.id);
+    var latencyText = getLatencyText(env.id);
     var isOffline = s === 'offline';
+    // 状态行：状态灯 + 紧随其后的延迟数值（不展示地址，不展示状态文字）
+    var statusMeta = '<span class="status-dot ' + level + '" data-env-id="' + env.id + '"></span>' +
+      '<span class="status-latency' + (level === 'slow' ? ' is-slow' : '') + '" data-latency-env="' + env.id + '">' + latencyText + '</span>';
     var offlineClass = isOffline ? ' offline-env-card' : '';
     // 有修改权限且已登录时显示拖拽手柄，用于卡片排序
     var dragHandle = (canModify && appState.currentUser) ? '<span class="drag-handle" title="拖动调整顺序"><i class="fa-solid fa-grip-vertical"></i></span>' : '';
@@ -1328,12 +1377,7 @@
           '<span class="card-icon">' + envBrandIconHtml(env) + '</span>' +
           '<span class="card-title">' + escHtml(env.name) + '</span>' +
         '</div>' +
-        '<div class="card-meta card-meta-simple">' +
-          statusDot +
-          '<span class="status-text-simple">' + getStatusText(s) + '</span>' +
-          '<span class="card-ip-simple">' + escHtml(host) + '</span>' +
-          '<span class="health-badges">' + envHealthBadges(env.id, isOffline) + '</span>' +
-        '</div>' +
+        '<div class="card-meta card-meta-simple">' + statusMeta + '</div>' +
       '</div>';
     }
     var subLinksHtml = '';
@@ -1357,15 +1401,16 @@
         '<span class="card-title">' + escHtml(env.name) + '</span>' +
       '</div>' +
       '<div class="card-meta">' +
-        '<span class="status-indicator" data-health-env="' + env.id + '" title="点击查看健康详情"><span class="dot ' + s + '" data-env-id="' + env.id + '"></span><span class="status-text">' + getStatusText(s) + '</span></span>' +
+        '<span class="status-indicator" data-health-env="' + env.id + '" title="点击查看健康详情">' + statusMeta + '</span>' +
         '<span style="margin-left:12px;font-family:monospace;">' + escHtml(host) + '</span>' +
-        '<span class="health-badges">' + envHealthBadges(env.id, isOffline) + '</span>' +
+        '<span class="health-badges">' + envHealthBadges(env.id, isOffline, true) + '</span>' +
       '</div>' +
       '<div class="card-desc">' + escHtml(env.description || '') + '</div>' +
       subLinksHtml +
       '<div class="card-actions">' +
         '<button class="btn btn-sm copy-ip-btn" data-ip="' + escHtml(host) + '"><i class="fa-solid fa-copy"></i> ' + (env.accessType === 'domain' ? '复制域名' : '复制IP') + '</button>' +
         (isOffline ? '' : '<button class="btn btn-sm copy-url-btn" data-url="' + escHtml(buildEnvUrl(env)) + '" title="复制完整 URL"><i class="fa-solid fa-link"></i> 复制URL</button>') +
+        (env.customIcon ? '<button class="btn btn-sm download-icon-btn" data-icon-url="' + escHtml(env.customIcon) + '" title="下载自定义图标"><i class="fa-solid fa-download"></i></button>' : '') +
         '<button class="btn btn-sm ' + (isOffline ? 'btn-disabled' : 'btn-primary open-env-btn') + '" data-url="' + escHtml(buildEnvUrl(env)) + '" data-env-id="' + env.id + '"' + (isOffline ? ' disabled title="无法连接"' : '') + '><i class="fa-solid fa-arrow-up-right-from-square"></i> ' + (isOffline ? '无法连接' : '打开') + '</button>' +
         (canModify ? '<button class="btn btn-sm edit-env-btn" data-env-id="' + env.id + '"><i class="fa-solid fa-pen-to-square"></i> 编辑</button>' : '') +
         (canDelete ? '<button class="btn btn-sm btn-danger delete-env-btn" data-env-id="' + env.id + '"><i class="fa-solid fa-trash"></i> 删除</button>' : '') +
@@ -1408,7 +1453,7 @@
       html += '<div class="urls-filter-bar">' +
         '<select id="filterGroup"><option value="">全部分组</option>' + groupNames.map(function(n) { return '<option value="' + escHtml(n) + '"' + (f.group === n ? ' selected' : '') + '>' + escHtml(n) + '</option>'; }).join('') + '</select>' +
         (mineNames.length > 0 ? '<select id="filterMine"><option value="">全部矿区</option>' + mineNames.map(function(n) { return '<option value="' + escHtml(n) + '"' + (f.mine === n ? ' selected' : '') + '>' + escHtml(n) + '</option>'; }).join('') + '</select>' : '') +
-        '<select id="filterStatus"><option value="">全部状态</option><option value="online"' + (f.status === 'online' ? ' selected' : '') + '>仅在线</option><option value="offline"' + (f.status === 'offline' ? ' selected' : '') + '>仅离线</option></select>' +
+        '<select id="filterStatus"><option value="">全部状态</option><option value="online"' + (f.status === 'online' ? ' selected' : '') + '>仅正常</option><option value="offline"' + (f.status === 'offline' ? ' selected' : '') + '>仅离线</option></select>' +
         (f.group || f.mine || f.status ? '<button class="btn btn-sm" id="clearFiltersBtn"><i class="fa-solid fa-xmark"></i> 清除筛选</button>' : '') +
         (canDelete ? '<button class="btn btn-sm ' + (appState.batchMode ? 'btn-primary' : 'btn-secondary') + '" id="batchModeBtn" style="margin-left:auto;"><i class="fa-solid fa-list-check"></i> ' + (appState.batchMode ? '退出批量' : '批量管理') + '</button>' : '') +
         '</div>';
@@ -1749,6 +1794,12 @@
         });
       });
     });
+    $$('.download-icon-btn').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        downloadIconFile(btn.dataset.iconUrl);
+      });
+    });
     $$('.open-env-btn').forEach(function(btn) {
       btn.addEventListener('click', function() {
         addHistory('env', parseInt(btn.dataset.envId));
@@ -1792,13 +1843,7 @@
         if (env) showEnvEditModal(env);
       });
     });
-    $$('.card-simple[data-simple-open-url]').forEach(function(card) {
-      card.addEventListener('click', function(e) {
-        if (e.target.closest('.fav-btn')) return;
-        if (appState.currentUser) addHistory('env', parseInt(card.dataset.envId));
-        window.open(card.dataset.simpleOpenUrl, '_blank');
-      });
-    });
+    $$('.card-simple[data-env-id]').forEach(bindSimpleCardOpen);
     var addBtn = $('#addEnvBtn');
     if (addBtn) {
       addBtn.addEventListener('click', function() {
@@ -1830,10 +1875,10 @@
     showModal('健康详情', '<div style="text-align:center;padding:30px;"><i class="fa-solid fa-spinner fa-spin" style="font-size:22px;color:var(--primary-color);"></i><p style="margin-top:10px;">加载中...</p></div>');
     apiFetch('/envs/' + envId + '/health').then(function(h) {
       if (!h) { closeModal(); return; }
-      var statusText = getStatusText(h.status || 'unknown');
-      var statusColor = h.status === 'online' ? 'var(--online-color, #22c55e)' : (h.status === 'offline' ? 'var(--offline-color, #ef4444)' : '#9ca3af');
+      var healthLevel = (h.status === 'online' && h.latency_ms != null && h.latency_ms >= SLOW_LATENCY_MS) ? 'slow' : (h.status || 'unknown');
+      var statusColor = healthLevel === 'online' ? 'var(--online-color, #22c55e)' : (healthLevel === 'slow' ? '#ef4444' : (h.status === 'offline' ? '#94a3b8' : '#9ca3af'));
       var rows = [
-        ['当前状态', '<span style="color:' + statusColor + ';font-weight:600;">● ' + statusText + '</span>'],
+        ['当前状态', '<span style="color:' + statusColor + ';font-weight:600;">●</span>' + (h.latency_ms != null ? ' ' + h.latency_ms + 'ms' : '')],
         ['响应延迟', h.latency_ms != null ? h.latency_ms + ' ms' : '-'],
         ['失败原因', (h.reason && REASON_TEXT[h.reason]) ? REASON_TEXT[h.reason] : '-'],
         ['HTTP 状态码', h.http_code != null ? h.http_code : '-'],
@@ -1853,7 +1898,7 @@
         html += '<div class="env-health-sparkline">' + h.samples.map(function(s) {
           var ratio = s.status === 'online' ? Math.max(20, Math.round((s.latency_ms || 1) / maxLat * 100)) : 100;
           var color = s.status === 'online' ? 'var(--online-color, #22c55e)' : '#e5e7eb';
-          return '<div class="spark-bar" style="height:' + ratio + '%;background:' + color + ';" title="' + formatDate(s.timestamp) + ' ' + (s.status === 'online' ? '在线 ' + (s.latency_ms != null ? s.latency_ms + 'ms' : '') : '离线') + '"></div>';
+          return '<div class="spark-bar" style="height:' + ratio + '%;background:' + color + ';" title="' + formatDate(s.timestamp) + ' ' + (s.status === 'online' ? (s.latency_ms != null ? s.latency_ms + 'ms' : '●') : '不可达') + '"></div>';
         }).join('') + '</div>' +
         '<div class="env-health-spark-caption">最近 ' + h.samples.length + ' 次巡检（左旧右新）</div>';
       }
@@ -1867,6 +1912,75 @@
     });
   }
 
+  // 下载图标文件：fetch blob 触发浏览器保存（卡片/表单共用）
+  function downloadIconFile(url) {
+    if (!url) return;
+    fetch(url).then(function(res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.blob();
+    }).then(function(blob) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = url.split('/').pop() || 'icon';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(a.href);
+      toast('图标已开始下载', 'success');
+    }).catch(function(err) {
+      toast('下载失败: ' + err.message, 'error');
+    });
+  }
+
+  // 环境表单的"自定义图标"字段：预览 + 上传 + 清除（复用 /icons/upload）
+  function envIconFieldHtml(currentIcon) {
+    return '<div class="form-group"><label>自定义图标</label>' +
+      '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<span id="envIconPreview" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--border,#ddd);border-radius:6px;font-size:20px;overflow:hidden;"></span>' +
+        '<input type="hidden" id="envCustomIcon" value="' + escHtml(currentIcon || '') + '">' +
+        '<button type="button" class="btn" id="envIconUploadBtn"><i class="fa-solid fa-upload"></i> 上传图标</button>' +
+        '<button type="button" class="btn" id="envIconDownloadBtn" title="下载当前自定义图标" style="display:none;"><i class="fa-solid fa-download"></i> 下载</button>' +
+        '<button type="button" class="btn" id="envIconClearBtn" title="恢复品牌图标/默认图标"><i class="fa-solid fa-eraser"></i> 清除</button>' +
+      '</div></div>';
+  }
+
+  function bindEnvIconField() {
+    var input = $('#envCustomIcon');
+    var preview = $('#envIconPreview');
+    var downloadBtn = $('#envIconDownloadBtn');
+    function refresh() {
+      preview.innerHTML = envBrandIconHtml({ name: '', customIcon: input.value }, '20px');
+      downloadBtn.style.display = input.value ? '' : 'none';
+    }
+    refresh();
+    $('#envIconUploadBtn').addEventListener('click', function() {
+      var fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/png,image/jpeg,image/svg+xml,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon,.ico';
+      fileInput.addEventListener('change', function() {
+        var file = fileInput.files[0];
+        if (!file) return;
+        var formData = new FormData();
+        formData.append('file', file);
+        apiFetch('/icons/upload', { method: 'POST', body: formData }).then(function(res) {
+          input.value = res.url;
+          refresh();
+          toast('图标上传成功', 'success');
+        }).catch(function(err) {
+          toast('上传失败: ' + err.message, 'error');
+        });
+      });
+      fileInput.click();
+    });
+    $('#envIconDownloadBtn').addEventListener('click', function() {
+      downloadIconFile(input.value);
+    });
+    $('#envIconClearBtn').addEventListener('click', function() {
+      input.value = '';
+      refresh();
+    });
+  }
+
   function showEnvAddModal() {
     var groups = appState.data.envGroups || [];
     var groupOptions = groups.length > 0 ? groups.map(function(g) { return '<option value="' + escHtml(g.name) + '">' + escHtml(g.name) + '</option>'; }).join('') : '<option value="环境">环境</option><option value="服务">服务</option><option value="其他">其他</option>';
@@ -1874,6 +1988,7 @@
     var mineOptions = '<option value="">无</option>' + mineGroups.map(function(g) { return '<option value="' + escHtml(g.name) + '">' + escHtml(g.name) + '</option>'; }).join('');
     var bodyHtml =
       '<div class="form-group"><label>名称</label><input type="text" id="envName" placeholder="环境名称" required></div>' +
+      envIconFieldHtml('') +
       '<div class="form-group"><label>访问方式</label><div style="display:flex;gap:16px;">' +
         '<label><input type="radio" name="envAccessType" value="ip" checked> IP/端口/路径</label>' +
         '<label><input type="radio" name="envAccessType" value="domain"> 域名</label>' +
@@ -1894,6 +2009,7 @@
       '<div style="margin-top:16px;text-align:right;"><button class="btn btn-primary" id="saveEnvBtn"><i class="fa-solid fa-check"></i> 保存</button></div>';
 
     showModal('新增', bodyHtml);
+    bindEnvIconField();
 
     $$('input[name="envAccessType"]').forEach(function(radio) {
       radio.addEventListener('change', function() {
@@ -1911,7 +2027,8 @@
         group: $('#envGroup').value,
         mine: $('#envMine').value,
         description: $('#envDesc').value.trim(),
-        accessType: accessType
+        accessType: accessType,
+        customIcon: $('#envCustomIcon').value.trim()
       };
       if (accessType === 'ip') {
         data.ip = $('#envIp').value.trim();
@@ -1944,6 +2061,7 @@
     var domainFieldsDisplay = accessType === 'domain' ? '' : 'none';
     var bodyHtml =
       '<div class="form-group"><label>名称</label><input type="text" id="envName" value="' + escHtml(env.name) + '" required></div>' +
+      envIconFieldHtml(env.customIcon || '') +
       '<div class="form-group"><label>访问方式</label><div style="display:flex;gap:16px;">' +
         '<label><input type="radio" name="envAccessType" value="ip"' + (accessType === 'ip' ? ' checked' : '') + '> IP/端口/路径</label>' +
         '<label><input type="radio" name="envAccessType" value="domain"' + (accessType === 'domain' ? ' checked' : '') + '> 域名</label>' +
@@ -1965,6 +2083,7 @@
       '<div style="margin-top:16px;text-align:right;"><button class="btn btn-primary" id="saveEnvBtn"><i class="fa-solid fa-check"></i> 保存</button></div>';
 
     showModal('编辑环境', bodyHtml);
+    bindEnvIconField();
 
     $$('input[name="envAccessType"]').forEach(function(radio) {
       radio.addEventListener('change', function() {
@@ -1982,7 +2101,8 @@
         group: $('#envGroup').value,
         mine: $('#envMine').value,
         description: $('#envDesc').value.trim(),
-        accessType: accessType
+        accessType: accessType,
+        customIcon: $('#envCustomIcon').value.trim()
       };
       if (accessType === 'ip') {
         data.ip = $('#envIp').value.trim();
@@ -5683,10 +5803,12 @@
             results.innerHTML = '<div class="search-empty">未找到匹配结果</div>';
           } else {
             results.innerHTML = data.envs.map(function(e) {
+              // 访客不展示任何地址信息，登录用户仍可看到域名/IP 便于定位
               var host = (e.accessType === 'domain' && e.domain) ? e.domain : e.ip;
+              var desc = appState.currentUser ? host : (e.description || '');
               return '<div class="search-result-item" data-type="env" data-id="' + e.id + '">' +
                 '<span class="sr-icon">' + envBrandIconHtml(e, '1em') + '</span>' +
-                '<div class="sr-info"><div class="sr-name">' + hl(e.name) + '</div><div class="sr-desc">' + hl(host) + '</div></div>' +
+                '<div class="sr-info"><div class="sr-name">' + hl(e.name) + '</div>' + (desc ? '<div class="sr-desc">' + hl(desc) + '</div>' : '') + '</div>' +
               '</div>';
             }).join('') + data.tools.map(function(t) {
               return '<div class="search-result-item" data-type="tool" data-id="' + t.id + '">' +
@@ -5800,7 +5922,8 @@
     TA.closeModal = closeModal;
     TA.refreshAllStatuses = refreshAllStatuses;
     TA.updateStatusIndicators = updateStatusIndicators;
-    TA.getStatusText = getStatusText;
+    TA.envStatusLevel = envStatusLevel;
+    TA.getLatencyText = getLatencyText;
     TA.toggleFavorite = toggleFavorite;
     TA.addHistory = addHistory;
     TA.formatFileSize = formatFileSize;

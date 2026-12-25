@@ -1,0 +1,215 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
+      "display_name": "管理员",
+      "role": "superadmin",
+      "permissions": [
+        "add",
+        "delete",
+        "view",
+        "modify"
+      ],
+      "pages": [
+        "*"
+      ],
+      "company_group": "perception",
+      "company_groups": [
+        "perception"
+      ]
+    },
+    {
+      "id": 3,
+      "username": "wenrui.cao@boonray.com",
+      "password": "32d9f2dd8256f8c2fcdf4cf4d98addd3fc7303d47ad9e6a9005ad36e70bdfbf5",
+      "display_name": "曹文瑞",
+      "role": "user",
+      "permissions": [
+        "view"
+      ],
+      "pages": [
+        "home",
+        "urls",
+        "tools",
+        "programs",
+        "toolbox",
+        "favorites"
+      ],
+      "company_group": "quality",
+      "company_groups": [
+        "quality"
+      ]
+    },
+    {
+      "id": 4,
+      "username": "ning.jiao@boonray.com",
+      "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
+      "display_name": "焦宁",
+      "role": "superadmin",
+      "permissions": [
+        "add",
+        "delete",
+        "view",
+        "modify"
+      ],
+      "pages": [
+        "home",
+        "urls",
+        "services",
+        "tools",
+        "programs",
+        "toolbox",
+        "favorites",
+        "alerts",
+        "recycle"
+      ],
+      "company_group": "simulation",
+      "company_groups": [
+        "simulation",
+        "quality"
+      ]
+    },
+    {
+      "id": 5,
+      "username": "shijie.guo@boonray.com",
+      "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
+      "display_name": "郭仕杰",
+      "role": "user",
+      "permissions": [
+        "view"
+      ],
+      "pages": [
+        "home",
+        "urls",
+        "tools",
+        "programs",
+        "toolbox",
+        "favorites"
+      ],
+      "company_group": "quality",
+      "company_groups": [
+        "quality",
+        "simulation"
+      ]
+    },
+    {
+      "id": 6,
+      "username": "hailun.zhang@boonray.com",
+      "password": "a2badae93a03774408f332f1baa62142d309cd993ebefa8f313097b9d3baa693",
+      "display_name": "张海伦",
+      "role": "user",
+      "permissions": [
+        "view"
+      ],
+      "pages": [
+        "home",
+        "urls",
+        "tools",
+        "programs",
+        "toolbox",
+        "favorites"
+      ],
+      "company_group": "pm",
+      "company_groups": [
+        "pm"
+      ]
+    },
+    {
+      "id": 7,
+      "username": "weizhi.wang@boonray.com",
+      "password": "8298b1867b2141521ab6fcc02b35b3c41283756282adcb9054193f5df56cf08b",
+      "display_name": "王为之",
+      "role": "user",
+      "permissions": [
+        "view"
+      ],
+      "pages": [
+        "home",
+        "urls",
+        "tools",
+        "programs",
+        "toolbox",
+        "favorites"
+      ],
+      "company_group": "hardware",
+      "company_groups": [
+        "hardware"
+      ]
+    },
+    {
+      "id": 8,
+      "username": "yicai.jiang@boonray.com",
+      "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92",
+      "display_name": "蒋轶材",
+      "role": "superadmin",
+      "permissions": [
+        "add",
+        "delete",
+        "view",
+        "modify"
+      ],
+      "pages": [
+        "*"
+      ],
+      "company_group": "system",
+      "company_groups": [
+        "system",
+        "cloud_platform",
+        "vehicle_platform"
+      ]
+    },
+    {
+      "id": 9,
+      "username": "wanglin@boonray.com",
+      "password": "0e8f2e55e6cc77cf698072e7e4b83794538823e8d1b6e677fd39a34789ef5d7d",
+      "display_name": "王林",
+      "role": "user",
+      "permissions": [
+        "view"
+      ],
+      "pages": [
+        "home",
+        "urls",
+        "tools",
+        "toolbox",
+        "favorites",
+        "programs"
+      ],
+      "company_group": "quality",
+      "company_groups": [
+        "quality"
+      ]
+    },
+    {
+      "id": 10,
+      "username": "sen.guo@boonray.com",
+      "password": "90ae3b3b35ace6e65dfdd5e40f61e279d9c4b2a95daa7bb11ce8e0ecf3387b57",
+      "display_name": "郭森",
+      "role": "user",
+      "permissions": [
+        "view"
+      ],
+      "pages": [
+        "home",
+        "urls",
+        "tools",
+        "toolbox",
+        "favorites",
+        "programs"
+      ],
+      "company_group": "quality",
+      "company_groups": [
+        "quality"
+      ]
+    }
+  ],
+  "tokens": {
+    "38ac54edacb0eba8964360cc27da8350b36964c5df4ba9e219218ffbe3aa938f": {
+      "user_id": 1,
+      "expires": "2026-12-17T14:49:31.948845"
+    }
+  },
+  "permission_grants": []
+}
